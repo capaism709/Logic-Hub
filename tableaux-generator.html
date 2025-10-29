@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generatore di Tableau Analitici</title>
+    <!-- Caricamento di Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Stile personalizzato per l'albero (tableau) */
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        #tableau-output {
+            padding: 2rem;
+            border-radius: 0.5rem;
+            background-color: #1f2937;
+            color: #f3f4f6;
+            overflow-x: auto;
+            white-space: nowrap;
+            
+            /* --- MODIFICA CHIAVE --- */
+            /* text-align: center sul contenitore principale
+               forzerà i figli inline-block a centrarsi */
+            text-align: center;
+        }
+
+        /* --- NUOVA VISUALIZZAZIONE ALBERO (LAYOUT INLINE-BLOCK) --- */
+
+        /* Contenitore principale dell'albero */
+        #tableau-output > ul {
+            padding-left: 0;
+            margin-left: 0;
+            /* Il trucco: l'albero è un inline-block per centrarsi */
+            display: inline-block;
+            text-align: left; /* Reimposta l'allineamento per il contenuto */
+        }
+
+        /* Stile base per una lista di figli (ul) */
+        #tableau-output ul {
+            position: relative;
+            padding-top: 20px; /* Spazio per la linea verticale dal genitore */
+            white-space: nowrap;
+            display: block; /* Non flex */
+            text-align: center; /* Centra i figli (li) */
+        }
+        
+        /* Linea verticale dal genitore */
+        #tableau-output ul::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 50%; /* Centrata */
+            width: 1px;
+            height: 20px; /* Lunghezza linea */
+            background-color: #4b5563;
+        }
+
+        /* Stile per un nodo (li) */
+        #tableau-output li {
+            list-style-type: none;
+            position: relative;
+            display: inline-block; /* --- MODIFICA CHIAVE --- */
+            vertical-align: top; /* Allinea in alto i rami beta */
+            text-align: left; /* Reimposta l'allineamento per il contenuto */
+            
+            /* Stili per il contenuto del nodo */
+            padding: 0.5rem 0.75rem;
+            border-radius: 0.375rem;
+            background-color: #374151;
+            font-family: monospace;
+            line-height: 1.4;
+            min-width: 150px; 
+            margin: 0 10px; /* Spazio orizzontale tra i rami beta */
+        }
+        
+        /* Linea verticale *sopra* il nodo (li) */
+        #tableau-output li::before {
+            content: '';
+            position: absolute;
+            top: -20px; /* (padding-top dell'ul) */
+            left: 50%;
+            width: 1px;
+            height: 20px;
+            background-color: #4b5563;
+        }
+        
+        /* Linea orizzontale *sopra* il nodo (li) */
+        #tableau-output li::after {
+            content: '';
+            position: absolute;
+            top: -20px; /* (padding-top dell'ul) */
+            left: 0;
+            width: 100%;
+            height: 1px;
+            background-color: #4b5563;
+        }
+
+        /* Gestione speciale per i rami beta (più di un figlio) */
+
+        /* Nascondi la linea orizzontale per il primo figlio beta */
+        #tableau-output li:first-child::after {
+            left: 50%;
+            width: 50%;
+        }
+        
+        /* Nascondi la linea orizzontale per l'ultimo figlio beta */
+        #tableau-output li:last-child::after {
+            left: 0;
+            width: 50%;
+        }
+        
+        /* Se c'è un solo figlio (ramo alpha), nascondi la linea orizzontale */
+        #tableau-output li:first-child:last-child::after {
+            display: none;
+        }
+
+        /* Nascondi linee per il nodo radice (primo li nel primo ul) */
+        #tableau-output > ul > li:first-child::before,
+        #tableau-output > ul > li:first-child::after {
+            display: none;
+        }
+        
+        /* Contenitore per i figli (ul) dentro un nodo (li) */
+        #tableau-output li > ul {
+            /* La lista dei figli non ha bisogno di spazio sopra se stessa,
+               lo spazio è già gestito dal genitore li */
+            padding-top: 20px; 
+        }
+
+        /* Sovrascrivi la linea verticale per i figli
+           (la linea del genitore ul è già presente) */
+        #tableau-output li > ul::before {
+             display: none;
+        }
+
+
+        .formula {
+            display: block;
+            text-align: center; /* Centra le formule nel box */
+        }
+        
+        .formula.ticked {
+            text-decoration: line-through;
+            opacity: 0.6;
+        }
+
+        .rule {
+            display: block;
+            font-size: 0.75rem;
+            color: #9ca3af; /* text-gray-400 */
+            font-style: italic;
+            border-top: 1px dashed #4b5563;
+            margin-top: 4px;
+            padding-top: 4px;
+            text-align: center;
+        }
+
+        /* Stili per rami chiusi e aperti (applicati a 'li') */
+        li.status-closed {
+            background-color: #450a0a; /* bg-red-900 */
+            border-color: #991b1b; /* border-red-700 */
+            color: #fecaca; /* text-red-200 */
+        }
+        
+        li.status-open {
+            background-color: #064e3b; /* bg-green-900 */
+            border-color: #047857; /* border-green-700 */
+            color: #a7f3d0; /* text-green-200 */
+        }
+
+        /* Stile per i bottoni dei simboli */
+        .symbol-btn {
+            background-color: #4b5563; /* bg-gray-600 */
+            color: white;
+            font-family: monospace;
+            font-weight: bold;
+            font-size: 1.1rem; /* Un po' più grande per i simboli */
+            padding: 0.25rem 0.75rem; /* py-1 px-3 */
+            border-radius: 0.375rem; /* rounded-md */
+            transition: background-color 0.15s;
+            min-width: 40px; /* Larghezza minima per un look uniforme */
+            text-align: center;
+            border: none;
+            cursor: pointer;
+        }
+        .symbol-btn:hover {
+            background-color: #6b7280; /* bg-gray-500 */
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-100 min-h-screen flex items-center justify-center p-4">
+
+    <div class="w-full max-w-4xl mx-auto">
+        <div class="bg-gray-800 shadow-2xl rounded-xl p-6 sm:p-8">
+            <h1 class="text-2xl sm:text-3xl font-bold text-center text-blue-400 mb-2">Generatore di Tableau Analitici</h1>
+            <p class="text-center text-gray-400 mb-6">Inserisci una formula di logica proposizionale per generare il suo albero di verità.</p>
+
+            <!-- Area di Input -->
+            <div class="flex flex-col sm:flex-row gap-4 mb-4">
+                <input type="text" id="formula-input"
+                    class="w-full p-3 bg-gray-700 text-white rounded-lg border-2 border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500 outline-none transition"
+                    placeholder="Es. (P & Q) -> R">
+                <button id="generate-btn"
+                    class="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg transition-colors shadow-lg">
+                    Genera
+                </button>
+                <button id="clear-btn"
+                    class="w-full sm:w-auto bg-gray-600 hover:bg-gray-500 text-white font-bold py-3 px-6 rounded-lg transition-colors">
+                    Pulisci
+                </button>
+            </div>
+            
+            <!-- Area Bottoni Simboli -->
+            <div class="flex flex-wrap justify-center gap-2 mb-4">
+                <button class="symbol-btn" data-symbol="¬" title="Negazione (NOT)">¬</button>
+                <button class="symbol-btn" data-symbol="∧" title="Congiunzione (AND)">∧</button>
+                <button class="symbol-btn" data-symbol="∨" title="Disgiunzione (OR)">∨</button>
+                <button class="symbol-btn" data-symbol="→" title="Implicazione (IF...THEN)">→</button>
+                <button class="symbol-btn" data-symbol="↔" title="Bicondizionale (IFF)">↔</button>
+                <button class="symbol-btn" data-symbol="(" title="Parentesi Aperta">(</button>
+                <button class="symbol-btn" data-symbol=")" title="Parentesi Chiusa">)</button>
+            </div>
+            
+            <!-- Legenda -->
+            <div class="text-xs text-gray-400 bg-gray-700 p-3 rounded-lg mb-6">
+                <strong>Operatori:</strong>
+                <code class="mx-1 p-1 bg-gray-600 rounded">¬</code> (Negazione),
+                <code class="mx-1 p-1 bg-gray-600 rounded">∧</code> (Congiunzione),
+                <code class="mx-1 p-1 bg-gray-600 rounded">∨</code> (Disgiunzione),
+                <code class="mx-1 p-1 bg-gray-600 rounded">→</code> (Implicazione),
+                <code class="mx-1 p-1 bg-gray-600 rounded">↔</code> (Bicondizionale).
+                <br>
+                Puoi usare i bottoni, digitare i simboli o usare le alternative ASCII (es. ~, &, |).
+            </div>
+
+            <!-- Area Messaggi -->
+            <div id="message-area" class="text-center mb-4"></div>
+            
+            <!-- Area Output Tableau -->
+            <div id="tableau-container" class="w-full">
+                <div id="tableau-output">
+                    <!-- L'albero verrà generato qui -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. Elementi DOM ---
+        const input = document.getElementById('formula-input');
+        const generateBtn = document.getElementById('generate-btn');
+        const clearBtn = document.getElementById('clear-btn');
+        const outputContainer = document.getElementById('tableau-output');
+        const messageArea = document.getElementById('message-area');
+
+        // --- 2. Parser (Da stringa a AST - Abstract Syntax Tree) ---
+        
+        /**
+         * Tokenizza la stringa di input.
+         * @param {string} str - La formula logica.
+         * @returns {string[]} Un array di token.
+         */
+        function tokenize(str) {
+            // Regex aggiornata per includere i simboli formali
+            const regex = /\s*(<->|->|↔|→|&|∧|\||∨|~|¬|\(|\)|[a-zA-Z0-9_]+)\s*/g;
+            return str.match(regex)?.map(s => s.trim()).filter(Boolean) || [];
+        }
+
+        /**
+         * Normalizza i token Unicode nelle loro controparti ASCII per il parser.
+         * @param {string[]} tokens - Array di token.
+         * @returns {string[]} Array di token normalizzati.
+         */
+        function normalizeTokens(tokens) {
+            const tokenMap = {
+                '¬': '~',
+                '∧': '&',
+                '∨': '|',
+                '→': '->',
+                '↔': '<->'
+            };
+            return tokens.map(token => tokenMap[token] || token);
+        }
+
+        /**
+         * Crea un parser per la discesa ricorsiva.
+         * @param {string[]} tokens - L'array di token.
+         * @returns {object} L'AST (Abstract Syntax Tree).
+         */
+        function createParser(tokens) {
+            let i = 0;
+
+            function current() { return tokens[i]; }
+            function next() { return tokens[++i]; }
+            function consume(token) {
+                if (current() === token) {
+                    i++;
+                } else {
+                    throw new Error(`Errore di parsing: Mi aspettavo '${token}' ma ho trovato '${current()}'`);
+                }
+            }
+
+            // Grammatica (con precedenza):
+            // 1. Atom / Parentesi
+            // 2. Negazione (~)
+            // 3. Congiunzione (&)
+            // 4. Disgiunzione (|)
+            // 5. Implicazione (->)
+            // 6. Bicondizionale (<->)
+
+            function parseAtom() {
+                if (current() === '(') {
+                    consume('(');
+                    const node = parseBiconditional();
+                    consume(')');
+                    return node;
+                } else if (current() === '~') {
+                    consume('~');
+                    const operand = parseAtom(); // La negazione ha alta precedenza
+                    return { type: 'unary', op: '~', operand };
+                } else {
+                    const token = current();
+                    if (!token || ['&', '|', '->', '<->', ')'].includes(token)) {
+                        throw new Error(`Errore di parsing: Mi aspettavo una proposizione o '(', ma ho trovato '${token}'`);
+                    }
+                    consume(token);
+                    return { type: 'atom', value: token };
+                }
+            }
+
+            function parseConjunction() {
+                let left = parseAtom();
+                while (current() === '&') {
+                    consume('&');
+                    let right = parseAtom();
+                    left = { type: 'binary', op: '&', left, right };
+                }
+                return left;
+            }
+
+            function parseDisjunction() {
+                let left = parseConjunction();
+                while (current() === '|') {
+                    consume('|');
+                    let right = parseConjunction();
+                    left = { type: 'binary', op: '|', left, right };
+                }
+                return left;
+            }
+            
+            function parseImplication() {
+                let left = parseDisjunction();
+                // L'implicazione è associativa a destra
+                if (current() === '->') {
+                    consume('->');
+                    let right = parseImplication();
+                    left = { type: 'binary', op: '->', left, right };
+                }
+                return left;
+            }
+            
+            function parseBiconditional() {
+                let left = parseImplication();
+                while (current() === '<->') {
+                    consume('<->');
+                    let right = parseImplication();
+                    left = { type: 'binary', op: '<->', left, right };
+                }
+                return left;
+            }
+
+            const ast = parseBiconditional();
+            if (i < tokens.length) {
+                throw new Error(`Errore di parsing: Token inaspettati alla fine: '${tokens.slice(i).join(' ')}'`);
+            }
+            return ast;
+        }
+
+        // --- 3. Logica del Tableau ---
+
+        /**
+         * Formatta un AST per la visualizzazione.
+         * @param {object} ast - Il nodo AST.
+         * @returns {string} La formula formattata.
+         */
+        function formatAST(ast) {
+            if (ast.type === 'atom') {
+                return ast.value;
+            }
+            if (ast.type === 'unary') {
+                // Sostituisci ~ con ¬
+                const operand = ast.operand.type === 'atom' ? formatAST(ast.operand) : `(${formatAST(ast.operand)})`;
+                return `¬${operand}`;
+            }
+            if (ast.type === 'binary') {
+                let opSymbol = '';
+                switch (ast.op) {
+                    case '&': opSymbol = '∧'; break;
+                    case '|': opSymbol = '∨'; break;
+                    case '->': opSymbol = '→'; break;
+                    case '<->': opSymbol = '↔'; break;
+                    default: opSymbol = ast.op; // Fallback
+                }
+                return `(${formatAST(ast.left)} ${opSymbol} ${formatAST(ast.right)})`;
+            }
+            return '';
+        }
+
+        /**
+         * Controlla se una formula è un letterale (atomo o negazione di un atomo).
+         * @param {object} ast - Il nodo AST.
+         * @returns {boolean}
+         */
+        function isLiteral(ast) {
+            return ast.type === 'atom' || (ast.type === 'unary' && ast.op === '~' && ast.operand.type === 'atom');
+        }
+
+        /**
+         * Controlla se due letterali formano una contraddizione.
+         * @param {object} f1 - AST 1
+         * @param {object} f2 - AST 2
+         * @returns {boolean}
+         */
+        function isContradiction(f1, f2) {
+            if (f1.type === 'atom' && f2.type === 'unary' && f2.operand.type === 'atom') {
+                return f1.value === f2.operand.value;
+            }
+            if (f2.type === 'atom' && f1.type === 'unary' && f1.operand.type === 'atom') {
+                return f2.value === f1.operand.value;
+            }
+            return false;
+        }
+
+        /**
+         * Esegue una copia profonda di un oggetto formula.
+         * @param {object} formulaObj - L'oggetto { ast, ticked }
+         * @returns {object}
+         */
+        function cloneFormula(formulaObj) {
+            // L'AST è immutabile, quindi possiamo fare una copia superficiale di ast
+            return { ast: formulaObj.ast, ticked: formulaObj.ticked };
+        }
+
+        /**
+         * Costruisce ricorsivamente l'albero del tableau.
+         * @param {object} node - Il nodo dell'albero visuale da cui partire.
+         */
+        function buildTableau(node) {
+            // formulas: array di { ast, ticked: boolean }
+            
+            // 1. Controlla contraddizioni
+            for (let i = 0; i < node.formulas.length; i++) {
+                for (let j = i + 1; j < node.formulas.length; j++) {
+                    if (isLiteral(node.formulas[i].ast) && isLiteral(node.formulas[j].ast)) {
+                        if (isContradiction(node.formulas[i].ast, node.formulas[j].ast)) {
+                            node.status = 'closed';
+                            node.rule = `&times; Contraddizione (${formatAST(node.formulas[i].ast)}, ${formatAST(node.formulas[j].ast)})`;
+                            return; // Ramo chiuso
+                        }
+                    }
+                }
+            }
+
+            // 2. Trova la prima formula non-letterale e non spuntata
+            const formulaIndex = node.formulas.findIndex(f => !f.ticked && !isLiteral(f.ast));
+
+            // 3. Se non ce ne sono, il ramo è aperto
+            if (formulaIndex === -1) {
+                node.status = 'open';
+                node.rule = '&#10003; Aperto';
+                return; // Ramo aperto
+            }
+
+            // 4. Decomponi la formula
+            const formulaObj = node.formulas[formulaIndex];
+            const f = formulaObj.ast;
+            
+            // Spunta la formula *in questo nodo*
+            // Quando creiamo figli, copiamo lo stato attuale delle formule
+            formulaObj.ticked = true;
+            // Spostiamo la regola nel nodo figlio, qui mettiamo solo la spunta
+            node.rule = `✓ ${formatAST(f)}`;
+
+
+            const formulaType = f.type;
+            const op = f.op;
+
+            let ruleType = ''; // 'alpha' o 'beta'
+            let ruleName = ''; // Nome della regola
+            let newFormulas1 = [];
+            let newFormulas2 = []; // Solo per regole beta
+
+            // --- Regole di Decomposizione (Aggiornate con simboli formali) ---
+            if (formulaType === 'unary' && op === '~' && f.operand.type === 'unary' && f.operand.op === '~') {
+                // Alpha: ~~A  =>  A
+                ruleType = 'alpha';
+                ruleName = '(¬¬E)';
+                newFormulas1 = [{ ast: f.operand.operand, ticked: false }];
+            } 
+            else if (formulaType === 'binary' && op === '&') {
+                // Alpha: A & B  =>  A, B
+                ruleType = 'alpha';
+                ruleName = '(∧E)';
+                newFormulas1 = [
+                    { ast: f.left, ticked: false },
+                    { ast: f.right, ticked: false }
+                ];
+            }
+            else if (formulaType === 'unary' && op === '~' && f.operand.type === 'binary' && f.operand.op === '|') {
+                // Alpha: ~(A | B)  =>  ~A, ~B
+                ruleType = 'alpha';
+                ruleName = '(¬∨E)';
+                newFormulas1 = [
+                    { ast: { type: 'unary', op: '~', operand: f.operand.left }, ticked: false },
+                    { ast: { type: 'unary', op: '~', operand: f.operand.right }, ticked: false }
+                ];
+            }
+            else if (formulaType === 'unary' && op === '~' && f.operand.type === 'binary' && f.operand.op === '->') {
+                // Alpha: ~(A -> B)  =>  A, ~B
+                ruleType = 'alpha';
+                ruleName = '(¬→E)';
+                newFormulas1 = [
+                    { ast: f.operand.left, ticked: false },
+                    { ast: { type: 'unary', op: '~', operand: f.operand.right }, ticked: false }
+                ];
+            }
+            // --- Regole Beta (Ramificate) ---
+            else if (formulaType === 'binary' && op === '|') {
+                // Beta: A | B  =>  A | B
+                ruleType = 'beta';
+                ruleName = '(∨E)';
+                newFormulas1 = [{ ast: f.left, ticked: false }];
+                newFormulas2 = [{ ast: f.right, ticked: false }];
+            }
+            else if (formulaType === 'binary' && op === '->') {
+                // Beta: A -> B  =>  ~A | B
+                ruleType = 'beta';
+                ruleName = '(→E)';
+                newFormulas1 = [{ ast: { type: 'unary', op: '~', operand: f.left }, ticked: false }];
+                newFormulas2 = [{ ast: f.right, ticked: false }];
+            }
+            else if (formulaType === 'unary' && op === '~' && f.operand.type === 'binary' && f.operand.op === '&') {
+                // Beta: ~(A & B)  =>  ~A | ~B
+                ruleType = 'beta';
+                ruleName = '(¬∧E)';
+                newFormulas1 = [{ ast: { type: 'unary', op: '~', operand: f.operand.left }, ticked: false }];
+                newFormulas2 = [{ ast: { type: 'unary', op: '~', operand: f.operand.right }, ticked: false }];
+            }
+            else if (formulaType === 'binary' && op === '<->') {
+                // Beta: A <-> B  =>  (A & B) | (~A & ~B)
+                ruleType = 'beta';
+                ruleName = '(↔E)';
+                // Questa regola è ALPHA nel primo ramo, quindi le mettiamo insieme
+                const branch1 = { 
+                    type: 'binary', op: '&', left: f.left, right: f.right 
+                };
+                const branch2 = { 
+                    type: 'binary', op: '&', 
+                    left: { type: 'unary', op: '~', operand: f.left },
+                    right: { type: 'unary', op: '~', operand: f.right }
+                };
+                newFormulas1 = [{ ast: branch1, ticked: false }];
+                newFormulas2 = [{ ast: branch2, ticked: false }];
+            }
+            else if (formulaType === 'unary' && op === '~' && f.operand.type === 'binary' && f.operand.op === '<->') {
+                // Beta: ~(A <-> B)  =>  (A & ~B) | (~A & B)
+                ruleType = 'beta';
+                ruleName = '(¬↔E)';
+                const branch1 = { 
+                    type: 'binary', op: '&', 
+                    left: f.operand.left, 
+                    right: { type: 'unary', op: '~', operand: f.operand.right }
+                };
+                const branch2 = { 
+                    type: 'binary', op: '&', 
+                    left: { type: 'unary', op: '~', operand: f.operand.left },
+                    right: f.operand.right
+                };
+                newFormulas1 = [{ ast: branch1, ticked: false }];
+                newFormulas2 = [{ ast: branch2, ticked: false }];
+            }
+            else {
+                // Se arriviamo qui, c'è un tipo di formula non gestito
+                // Questo non dovrebbe accadere se il parser è corretto
+                node.status = 'open';
+                node.rule = `? (Regola Sconosciuta) ${formatAST(f)}`;
+                return;
+            }
+
+            // 5. Crea figli e continua ricorsivamente
+            if (ruleType === 'alpha') {
+                const currentFormulas = node.formulas.map(cloneFormula); // Copia lo stato attuale
+                const childNode = {
+                    formulas: [...currentFormulas, ...newFormulas1],
+                    children: [],
+                    status: 'pending',
+                    rule: `${ruleName}`
+                };
+                node.children.push(childNode);
+                buildTableau(childNode);
+                node.status = childNode.status; // Unico figlio, lo stato si propaga
+            } 
+            else if (ruleType === 'beta') {
+                // Dobbiamo clonare lo stato delle formule per *entrambi* i rami
+                const formulas1 = [...node.formulas.map(cloneFormula), ...newFormulas1];
+                const formulas2 = [...node.formulas.map(cloneFormula), ...newFormulas2];
+                
+                const child1 = { formulas: formulas1, children: [], status: 'pending', rule: `${ruleName} (Ramo 1)` };
+                const child2 = { formulas: formulas2, children: [], status: 'pending', rule: `${ruleName} (Ramo 2)` };
+                
+                node.children.push(child1);
+                node.children.push(child2);
+                
+                buildTableau(child1);
+                buildTableau(child2);
+                
+                // Un ramo beta è chiuso SOLO se entrambi i figli sono chiusi
+                if (child1.status === 'closed' && child2.status === 'closed') {
+                    node.status = 'closed';
+                } else {
+                    node.status = 'open';
+                }
+            }
+        }
+
+        // --- 4. Rendering dell'albero ---
+
+        /**
+         * Renderizza l'albero del tableau nel DOM.
+         * @param {object} node - Il nodo radice dell'albero generato.
+         * @param {HTMLElement} container - L'elemento DOM in cui renderizzare.
+         * @param {number} parentFormulaCount - Il numero di formule del genitore.
+         */
+        function renderTableau(node, container, parentFormulaCount = 0) { 
+            const li = document.createElement('li');
+            
+            // Costruisci l'HTML per il nodo
+            let formulasHTML = node.formulas.slice(parentFormulaCount).map(f => {
+                const tickedClass = f.ticked ? 'ticked' : '';
+                // Spuntiamo solo le formule che NON sono letterali
+                const finalTickedClass = isLiteral(f.ast) ? '' : tickedClass;
+                return `<span class="formula ${finalTickedClass}">${formatAST(f.ast)}</span>`;
+            }).join('');
+            
+            let ruleHTML = `<span class="rule">${node.rule}</span>`;
+            
+            if (formulasHTML.trim() === '') {
+                li.innerHTML = ruleHTML;
+            } else {
+                li.innerHTML = formulasHTML + ruleHTML;
+            }
+            
+            // Aggiungi classi di stato direttamente a 'li'
+            if (node.status === 'closed') {
+                li.classList.add('status-closed');
+            } else if (node.status === 'open' && node.children.length === 0) {
+                // Solo i nodi foglia aperti vengono evidenziati
+                li.classList.add('status-open');
+            }
+
+            // Renderizza i figli
+            if (node.children.length > 0) {
+                const ul = document.createElement('ul');
+                
+                /*
+                // Non serve più la classe beta-branch,
+                // il layout inline-block lo gestisce automaticamente
+                if (node.children.length > 1) {
+                    ul.classList.add('beta-branch');
+                }
+                */
+                
+                node.children.forEach(child => {
+                    renderTableau(child, ul, node.formulas.length);
+                });
+                li.appendChild(ul);
+            }
+
+            container.appendChild(li);
+        }
+
+        // --- 5. Event Listeners ---
+        
+        function handleGenerate() {
+            const formulaStr = input.value;
+            if (!formulaStr) {
+                messageArea.innerHTML = `<span class="text-yellow-400">Inserisci una formula prima di generare.</span>`;
+                return;
+            }
+
+            // Pulisci l'output precedente
+            outputContainer.innerHTML = '';
+            messageArea.innerHTML = '';
+
+            try {
+                // 1. Parsing
+                let tokens = tokenize(formulaStr);
+                tokens = normalizeTokens(tokens);
+                const ast = createParser(tokens);
+
+                // 2. Costruzione Albero
+                const rootNode = {
+                    formulas: [{ ast: ast, ticked: false }],
+                    children: [],
+                    status: 'pending',
+                    rule: 'Formula Iniziale'
+                };
+                buildTableau(rootNode);
+
+                // 3. Rendering
+                const rootUl = document.createElement('ul');
+                renderTableau(rootNode, rootUl, 0);
+                outputContainer.appendChild(rootUl);
+
+                // 4. Messaggio di risultato
+                if (rootNode.status === 'closed') {
+                    messageArea.innerHTML = `<span class="text-xl font-bold text-red-400">Insoddisfacibile</span><br><span class="text-gray-300">Tutti i rami del tableau sono chiusi. La formula è una contraddizione.</span>`;
+                } else {
+                    messageArea.innerHTML = `<span class="text-xl font-bold text-green-400">Soddisfacibile</span><br><span class="text-gray-300">Esiste almeno un ramo aperto.</span>`;
+                }
+
+            } catch (e) {
+                console.error(e);
+                messageArea.innerHTML = `<span class="text-red-400"><b>Errore:</b> ${e.message}</span>`;
+            }
+        }
+        
+        function handleClear() {
+            input.value = '';
+            outputContainer.innerHTML = '';
+            messageArea.innerHTML = '';
+        }
+
+        generateBtn.addEventListener('click', handleGenerate);
+        clearBtn.addEventListener('click', handleClear);
+input.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                handleGenerate();
+            }
+        });
+
+        // Aggiungi listener per i bottoni dei simboli
+        const symbolButtons = document.querySelectorAll('.symbol-btn');
+        symbolButtons.forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                const symbol = e.currentTarget.dataset.symbol;
+                const start = input.selectionStart;
+                const end = input.selectionEnd;
+                const text = input.value;
+                
+                // Inserisci il simbolo alla posizione del cursore
+                input.value = text.substring(0, start) + symbol + text.substring(end);
+                
+                // Riposiziona il cursore
+                const newPos = start + symbol.length;
+                input.selectionStart = newPos;
+                input.selectionEnd = newPos;
+                input.focus();
+            });
+        });
+
+    </script>
+</body>
+</html>
+
+

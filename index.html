@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Logica Matematica - Sistema Completo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .card-hover { transition: transform 0.3s, box-shadow 0.3s; }
+        .card-hover:hover { transform: translateY(-5px); }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .fade-in { animation: fadeIn 0.6s ease-out forwards; }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-50 text-gray-800 min-h-screen">
+
+    <div class="container mx-auto p-4 max-w-6xl">
+        <!-- Header -->
+        <header class="text-center mb-12 mt-8">
+            <h1 class="text-5xl font-bold text-gray-900 mb-4">Logica Matematica</h1>
+            <p class="text-xl text-gray-600 max-w-2xl mx-auto">Sistema completo per lo studio della logica formale</p>
+        </header>
+
+        <!-- Cards Grid -->
+        <main class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-16">
+            <!-- Tableaux Analitici Card -->
+            <div class="card-hover bg-white rounded-2xl shadow-lg overflow-hidden fade-in" style="animation-delay: 0.1s">
+                <div class="h-2 bg-blue-600"></div>
+                <div class="p-6">
+                    <div class="flex items-center mb-4">
+                        <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center mr-4">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                            </svg>
+                        </div>
+                        <h2 class="text-2xl font-bold text-gray-800">Tableaux Analitici</h2>
+                    </div>
+                    <p class="text-gray-600 mb-6">Metodo di dimostrazione per la logica proposizionale con regole sequenziali e biforcanti.</p>
+                    <ul class="text-gray-600 mb-6 space-y-2">
+                        <li>• Regole α e β</li>
+                        <li>• Quiz interattivo</li>
+                        <li>• Esempi pratici</li>
+                    </ul>
+                    <a href="tableaux.html" class="block w-full bg-blue-600 text-white text-center font-semibold py-3 px-4 rounded-lg shadow-md hover:bg-blue-700 transition-colors">
+                        Apri Tableaux
+                    </a>
+                </div>
+            </div>
+
+            <!-- Tavole di Verità Card -->
+            <div class="card-hover bg-white rounded-2xl shadow-lg overflow-hidden fade-in" style="animation-delay: 0.2s">
+                <div class="h-2 bg-green-600"></div>
+                <div class="p-6">
+                    <div class="flex items-center mb-4">
+                        <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center mr-4">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                            </svg>
+                        </div>
+                        <h2 class="text-2xl font-bold text-gray-800">Tavole di Verità</h2>
+                    </div>
+                    <p class="text-gray-600 mb-6">Connettivi logici principali con le loro tavole di verità complete.</p>
+                    <ul class="text-gray-600 mb-6 space-y-2">
+                        <li>• 7 connettivi principali</li>
+                        <li>• Tautologie e contraddizioni</li>
+                        <li>• Quiz di verifica</li>
+                    </ul>
+                    <a href="truth-tables.html" class="block w-full bg-green-600 text-white text-center font-semibold py-3 px-4 rounded-lg shadow-md hover:bg-green-700 transition-colors">
+                        Apri Tavole di Verità
+                    </a>
+                </div>
+            </div>
+
+            <!-- Generatore Tableaux Card -->
+            <div class="card-hover bg-white rounded-2xl shadow-lg overflow-hidden fade-in" style="animation-delay: 0.3s">
+                <div class="h-2 bg-purple-600"></div>
+                <div class="p-6">
+                    <div class="flex items-center mb-4">
+                        <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center mr-4">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-purple-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+                            </svg>
+                        </div>
+                        <h2 class="text-2xl font-bold text-gray-800">Generatore Tableaux</h2>
+                    </div>
+                    <p class="text-gray-600 mb-6">Genera automaticamente tableaux analitici per formule logiche complesse.</p>
+                    <ul class="text-gray-600 mb-6 space-y-2">
+                        <li>• Input formule complesse</li>
+                        <li>• Applicazione regole automatica</li>
+                        <li>• Visualizzazione grafica</li>
+                    </ul>
+                    <a href="tableaux-generator.html" class="block w-full bg-purple-600 text-white text-center font-semibold py-3 px-4 rounded-lg shadow-md hover:bg-purple-700 transition-colors">
+                        Apri Generatore
+                    </a>
+                </div>
+            </div>
+
+            <!-- Quiz Finale Card -->
+            <div class="card-hover bg-white rounded-2xl shadow-lg overflow-hidden fade-in" style="animation-delay: 0.4s">
+                <div class="h-2 bg-indigo-600"></div>
+                <div class="p-6">
+                    <div class="flex items-center mb-4">
+                        <div class="w-12 h-12 bg-indigo-100 rounded-lg flex items-center justify-center mr-4">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                        </div>
+                        <h2 class="text-2xl font-bold text-gray-800">Quiz Completo</h2>
+                    </div>
+                    <p class="text-gray-600 mb-6">Test finale su tableaux analitici e tavole di verità.</p>
+                    <ul class="text-gray-600 mb-6 space-y-2">
+                        <li>• Domande miste</li>
+                        <li>• Punteggio finale</li>
+                        <li>• Certificato completamento</li>
+                    </ul>
+                    <a href="final-quiz.html" class="block w-full bg-indigo-600 text-white text-center font-semibold py-3 px-4 rounded-lg shadow-md hover:bg-indigo-700 transition-colors">
+                        Inizia Quiz
+                    </a>
+                </div>
+            </div>
+        </main>
+
+        <!-- Informazioni Aggiuntive -->
+        <section class="bg-white rounded-2xl shadow-lg p-8 mb-12 fade-in" style="animation-delay: 0.5s">
+            <h2 class="text-3xl font-bold text-gray-800 mb-6 text-center">Struttura del Sistema</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div>
+                    <h3 class="text-xl font-semibold text-gray-800 mb-4">Moduli Disponibili</h3>
+                    <ul class="text-gray-600 space-y-3">
+                        <li><strong>Tableaux Analitici</strong> - Metodo formale per dimostrare la validità di formule logiche</li>
+                        <li><strong>Tavole di Verità</strong> - Strumento per analizzare i connettivi logici</li>
+                        <li><strong>Generatore Tableaux</strong> - Strumento automatico per tableaux</li>
+                        <li><strong>Quiz Completo</strong> - Verifica delle conoscenze acquisite</li>
+                    </ul>
+                </div>
+                <div>
+                    <h3 class="text-xl font-semibold text-gray-800 mb-4">Percorso Consigliato</h3>
+                    <ol class="text-gray-600 space-y-3 list-decimal list-inside">
+                        <li>Inizia con Tableaux Analitici per comprendere il metodo formale</li>
+                        <li>Studia le Tavole di Verità per i connettivi logici</li>
+                        <li>Utilizza il generatore per verificare le tue soluzioni</li>
+                        <li>Completa il quiz finale per testare la tua preparazione</li>
+                    </ol>
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="text-center text-gray-500 text-sm py-6 border-t border-gray-200">
+            <p>Sistema di Logica Matematica - Strumento didattico per l'apprendimento della logica formale</p>
+        </footer>
+    </div>
+
+</body>
+</html>

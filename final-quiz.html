@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generatore di Compiti di Logica Matematica</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .exercise-card {
+            transition: all 0.3s ease;
+        }
+        .exercise-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        .explanation {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.5s ease;
+        }
+        .explanation.active {
+            max-height: 1000px;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        <header class="text-center mb-12">
+            <h1 class="text-4xl font-bold text-indigo-700 mb-4">Generatore di Compiti di Logica Matematica</h1>
+            <p class="text-lg text-gray-600 max-w-3xl mx-auto">
+                Questo strumento genera compiti casuali di logica matematica con esercizi di diverse tipologie. 
+                Ogni compito include 4 esercizi e per ciascuno è disponibile una spiegazione dettagliata.
+            </p>
+        </header>
+
+        <div class="flex flex-col md:flex-row justify-center gap-6 mb-8">
+            <button id="generateBtn" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-lg shadow-md transition-colors flex items-center justify-center">
+                <i class="fas fa-sync-alt mr-2"></i> Genera Nuovo Compito
+            </button>
+            <button id="toggleExplanations" class="bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-6 rounded-lg shadow-md transition-colors flex items-center justify-center">
+                <i class="fas fa-lightbulb mr-2"></i> Mostra/Nascondi Tutte le Spiegazioni
+            </button>
+        </div>
+
+        <div id="assignment" class="bg-white rounded-xl shadow-lg p-6 mb-8">
+            <div class="text-center mb-6">
+                <h2 class="text-2xl font-bold text-gray-800">Compito di Logica Matematica</h2>
+                <p class="text-gray-500">Generato il: <span id="generationDate"></span></p>
+            </div>
+
+            <div id="exercisesContainer" class="space-y-8">
+                <!-- Gli esercizi verranno inseriti qui dinamicamente -->
+            </div>
+        </div>
+
+        <footer class="text-center text-gray-500 text-sm mt-12">
+            <p>Generatore basato sugli esercizi dei corsi di Logica Matematica</p>
+        </footer>
+    </div>
+
+    <script>
+        // Dati degli eserciti organizzati per tipologia
+        const exercisesData = {
+            translation: [
+                {
+                    text: "Se è possibile, rappresentate il seguente argomento per mezzo di un seguente corretto del calcolo proposizionale. Mostrate che il seguente ottenuto è corretto mediante l'uso di un tableau. Se ciò non è possibile dite il perché.<br><br><strong>x1:</strong> Se gatto Silvestro afferra Titti, e la nonna se ne accorge, finirà per trovarsi in un mare di guai. D'altro canto, la nonna se ne accorge, se gatto Silvestro afferra Titti. Ora, dal momento che gatto Silvestro afferra Titti, ne segue che si troverà in un mare di guai.",
+                    explanation: "Per risolvere questo esercizio, devi prima tradurre l'argomento in formule del calcolo proposizionale. Identifica le proposizioni atomiche (es: 'gatto Silvestro afferra Titti', 'la nonna se ne accorge', 'finirà in un mare di guai') e usa i connettivi logici per rappresentare le relazioni tra di esse. Poi costruisci il tableau per verificare la correttezza dell'argomento."
+                },
+                {
+                    text: "Se è possibile, rappresentate il seguente argomento per mezzo di un seguente corretto del calcolo proposizionale. Mostrate che il seguente ottenuto è corretto mediante l'uso di un tableau. Se ciò non è possibile dite il perché.<br><br><strong>x1:</strong> Ulisse se la cava solo se Polifemo non regge l'alcol. Ma, se Polifemo regge l'alcol allora Penelope diventa vedova. Da ciò ne segue che sia nel caso in cui Ulisse se la cava che in quello in cui Penelope non diventa vedova, vuol dire che Polifemo non regge l'alcol.",
+                    explanation: "In questo esercizio, devi tradurre l'argomento in formule logiche. Identifica le proposizioni atomiche e i connettivi ('solo se', 'se...allora'). Poi costruisci il tableau per verificare se l'argomento è valido. Ricorda che un argomento è valido se non esiste un'interpretazione che rende vere le premesse e falsa la conclusione."
+                },
+                {
+                    text: "Se è possibile, rappresentate il seguente argomento per mezzo di un seguente corretto del calcolo proposizionale. Mostrate che il seguente ottenuto è corretto mediante l'uso di un tableau analitico. Se ciò non è possibile dite il perché.<br><br><strong>ΩI1:</strong> Napoleone tornerà in Francia, se i francesi lo rivorranno. Napoleone tornerà in Francia solo se gli inglesi lo lasceranno andare. Ma gli inglesi non lo lasceranno andare. Quindi, i francesi non lo rivorranno.",
+                    explanation: "Questo esercizio richiede di tradurre un argomento in formule logiche e verificare la sua validità con un tableau analitico. Fai attenzione alla differenza tra 'se' e 'solo se' nella traduzione. Il tableau ti aiuterà a determinare se l'argomento è valido."
+                }
+            ],
+            semanticConsequence: [
+                {
+                    text: "Quali delle seguenti formule sono conseguenze logiche di ¬(A ∨ B)? Giustificate la vostra risposta: A, (A∨B), (¬B → A), (A ⇔ ¬B), ¬B, (A → B), (¬B → ¬A), (A ∧ ¬B), (A → (B → A)).",
+                    explanation: "Per determinare se una formula è conseguenza logica di ¬(A∨B), devi verificare se in ogni interpretazione in cui ¬(A∨B) è vera, anche la formula in questione è vera. Ricorda che ¬(A∨B) è equivalente a (¬A ∧ ¬B) per le leggi di De Morgan."
+                },
+                {
+                    text: "Individuate, se ve ne sono, tutti i controesempi dei seguenti seguenti semantici:<br><br>(a) {(-ϕ∨ψ)} |= ((α∨ϕ) → (α∨ψ));<br>(b) |= (ϕ∨(ϕ → α));<br>(c) {(β → α), (-β → α)} |= ¬¬α.",
+                    explanation: "Per trovare i controesempi di un seguente semantico, devi trovare un'interpretazione che rende vere tutte le formule a sinistra di |= e falsa la formula a destra. Usa le tavole di verità o i tableaux per verificare la correttezza dei seguenti."
+                },
+                {
+                    text: "Individuate, se ve ne sono, tutti i controesempi dei seguenti seguenti semantici:<br><br>1 {¬(¬A ∨ ¬B), A} |= (¬B ∨ A);<br>2 {¬(B ∧ ¬A)} |= A;<br>3 {(¬A ∨ B)} |= (¬A → ¬B).",
+                    explanation: "Per ogni seguente semantico, cerca un'interpretazione che renda vere le premesse e falsa la conclusione. Se esiste, hai trovato un controesempio. Altrimenti, il seguente è corretto."
+                }
+            ],
+            equivalence: [
+                {
+                    text: "Dimostrate, usando il Teorema di Coerenza del calcolo proposizionale, che ciascuna delle seguenti fbf. di L0 è una tautologia:<br><br>(a) (A → (B ∨ A));<br>(b) ((A ∧ B) → A);<br>(c) (((A → B) → A) → A).",
+                    explanation: "Per dimostrare che una formula è una tautologia, puoi usare tableaux, tavole di verità o equivalenze logiche. Il Teorema di Coerenza afferma che una formula è una tautologia se e solo se è dimostrabile nel calcolo."
+                },
+                {
+                    text: "Dimostrate le seguenti equivalenze usando la tecnica dei tableaux analitici:<br><br>- ((A → B) ≡ (A ↔ (A ∧ B)));<br>- ((A → B) ≡ (B ↔ (A ∨ B)));<br>- ((A ∧ B) ≡ ((A ↔ B) ↔ (A ∨ B))).",
+                    explanation: "Per dimostrare equivalenze logiche con i tableaux, devi mostrare che entrambe le formule hanno lo stesso valore di verità in ogni interpretazione. Costruisci tableaux per (ϕ → ψ) e (ψ → ϕ) per mostrare che ϕ ≡ ψ."
+                },
+                {
+                    text: "Dimostrate le seguenti equivalenze logiche usando le tavole di verità:<br><br>- (A ∨ B) ≡ ¬(¬A ∧ ¬B);<br>- (A ∧ B) ≡ ¬(¬A ∨ ¬B);<br>- (A → B) ≡ ¬(A ∧ ¬B).",
+                    explanation: "Per dimostrare equivalenze con le tavole di verità, costruisci una tabella che mostri i valori di verità di entrambe le formule per tutte le possibili interpretazioni. Se le colonne sono identiche, le formule sono equivalenti."
+                }
+            ],
+            theorems: [
+                {
+                    text: "Enunciate e dimostrate il Teorema Fondamentale del calcolo proposizionale.",
+                    explanation: "Il Teorema Fondamentale afferma che un argomento è valido se e solo se il suo insieme controesempio è insoddisfacibile. Per dimostrarlo, mostra che se l'argomento è valido, non esiste un'interpretazione che rende vere le premesse e falsa la conclusione, quindi l'insieme controesempio è insoddisfacibile."
+                },
+                {
+                    text: "Enunciate e dimostrate il Teorema di Coerenza del calcolo proposizionale.",
+                    explanation: "Il Teorema di Coerenza afferma che se un seguente sintattico è corretto (Γ ⊢ φ), allora anche il corrispondente seguente semantico è corretto (Γ ⊨ φ). La dimostrazione si basa sul fatto che le regole di derivazione preservano la verità."
+                },
+                {
+                    text: "Enunciate e dimostrate il Teorema del Taglio.",
+                    explanation: "Il Teorema del Taglio afferma che se Γ ⊨ φ e Γ ∪ {φ} ⊨ ψ, allora Γ ⊨ ψ. Per dimostrarlo, supponi che esista un'interpretazione che rende vere tutte le formule in Γ e falsa ψ, e mostra che questo porta a una contraddizione."
+                },
+                {
+                    text: "Enunciate e dimostrate il Teorema di completezza funtoriale.",
+                    explanation: "Il Teorema di completezza funtoriale afferma che qualsiasi funzione di verità può essere espressa usando solo i connettivi {¬, ∧, ∨}. La dimostrazione si basa sulla costruzione di forme normali disgiuntive o congiuntive."
+                }
+            ]
+        };
+
+        // Tipologie di esercizi
+        const exerciseTypes = [
+            { id: 'translation', name: 'Traduzione e Tableaux', icon: 'fa-language' },
+            { id: 'semanticConsequence', name: 'Conseguenze Logiche e Controesempi', icon: 'fa-arrow-right' },
+            { id: 'equivalence', name: 'Equivalenze Logiche', icon: 'fa-equals' },
+            { id: 'theorems', name: 'Teoremi e Dimostrazioni', icon: 'fa-graduation-cap' }
+        ];
+
+        // Elementi DOM
+        const generateBtn = document.getElementById('generateBtn');
+        const toggleExplanationsBtn = document.getElementById('toggleExplanations');
+        const exercisesContainer = document.getElementById('exercisesContainer');
+        const generationDate = document.getElementById('generationDate');
+
+        // Inizializzazione
+        document.addEventListener('DOMContentLoaded', function() {
+            updateGenerationDate();
+            generateAssignment();
+            
+            generateBtn.addEventListener('click', generateAssignment);
+            toggleExplanationsBtn.addEventListener('click', toggleAllExplanations);
+        });
+
+        // Funzione per aggiornare la data di generazione
+        function updateGenerationDate() {
+            const now = new Date();
+            generationDate.textContent = now.toLocaleDateString('it-IT', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+
+        // Funzione per generare un compito casuale
+        function generateAssignment() {
+            exercisesContainer.innerHTML = '';
+            
+            // Seleziona casualmente un esercizio per ogni tipologia
+            exerciseTypes.forEach((type, index) => {
+                const exercises = exercisesData[type.id];
+                const randomIndex = Math.floor(Math.random() * exercises.length);
+                const selectedExercise = exercises[randomIndex];
+                
+                createExerciseCard(index + 1, type, selectedExercise);
+            });
+            
+            updateGenerationDate();
+        }
+
+        // Funzione per creare una card di esercizio
+        function createExerciseCard(number, type, exercise) {
+            const card = document.createElement('div');
+            card.className = 'exercise-card bg-white rounded-lg border border-gray-200 p-6 shadow-sm';
+            
+            card.innerHTML = `
+                <div class="flex justify-between items-start mb-4">
+                    <div class="flex items-center">
+                        <div class="bg-indigo-100 text-indigo-800 rounded-full w-10 h-10 flex items-center justify-center font-bold mr-3">
+                            ${number}
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-lg text-gray-800">${type.name}</h3>
+                            <div class="flex items-center text-sm text-gray-500">
+                                <i class="fas ${type.icon} mr-1"></i>
+                                <span>Tipologia: ${type.name}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <button class="explanation-toggle bg-blue-100 text-blue-700 hover:bg-blue-200 rounded-full w-8 h-8 flex items-center justify-center transition-colors">
+                        <i class="fas fa-question"></i>
+                    </button>
+                </div>
+                
+                <div class="exercise-content mb-4">
+                    <div class="text-gray-700">${exercise.text}</div>
+                </div>
+                
+                <div class="explanation bg-blue-50 rounded-lg p-4 border border-blue-200">
+                    <div class="flex items-center mb-2">
+                        <i class="fas fa-lightbulb text-blue-500 mr-2"></i>
+                        <h4 class="font-bold text-blue-700">Come risolvere questo esercizio</h4>
+                    </div>
+                    <div class="text-blue-800">${exercise.explanation}</div>
+                </div>
+            `;
+            
+            // Aggiungi evento per mostrare/nascondere la spiegazione
+            const toggleBtn = card.querySelector('.explanation-toggle');
+            const explanation = card.querySelector('.explanation');
+            
+            toggleBtn.addEventListener('click', function() {
+                explanation.classList.toggle('active');
+                const icon = toggleBtn.querySelector('i');
+                if (explanation.classList.contains('active')) {
+                    icon.className = 'fas fa-times';
+                } else {
+                    icon.className = 'fas fa-question';
+                }
+            });
+            
+            exercisesContainer.appendChild(card);
+        }
+
+        // Funzione per mostrare/nascondere tutte le spiegazioni
+        function toggleAllExplanations() {
+            const explanations = document.querySelectorAll('.explanation');
+            const toggleBtns = document.querySelectorAll('.explanation-toggle');
+            const allHidden = Array.from(explanations).every(exp => !exp.classList.contains('active'));
+            
+            explanations.forEach(exp => {
+                if (allHidden) {
+                    exp.classList.add('active');
+                } else {
+                    exp.classList.remove('active');
+                }
+            });
+            
+            toggleBtns.forEach(btn => {
+                const icon = btn.querySelector('i');
+                if (allHidden) {
+                    icon.className = 'fas fa-times';
+                } else {
+                    icon.className = 'fas fa-question';
+                }
+            });
+        }
+    </script>
+</body>
+</html>

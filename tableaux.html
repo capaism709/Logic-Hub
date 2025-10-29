@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Regole dei Tableaux Analitici</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .hidden-section { display: none; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .fade-in { animation: fadeIn 0.5s ease-in-out forwards; }
+        .btn-selected { background-color: #2563eb !important; color: white !important; }
+        .quiz-input-slot {
+            border: 2px dashed #d1d5db;
+            min-height: 40px;
+            cursor: pointer;
+            user-select: none;
+            transition: background-color 0.2s;
+        }
+        .quiz-input-slot:hover { background-color: #f3f4f6; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+    <div class="container mx-auto p-4 max-w-2xl">
+        <header class="text-center mb-6">
+            <h1 class="text-3xl font-bold text-gray-900">Tableaux Analitici</h1>
+            <p class="text-gray-600 mt-1">Studia le regole e mettiti alla prova!</p>
+        </header>
+
+        <nav class="flex justify-center gap-4 mb-8">
+            <button id="show-rules-btn" class="bg-blue-600 text-white font-semibold py-2 px-6 rounded-lg shadow-md hover:bg-blue-700">Leggi le Regole</button>
+            <button id="show-quiz-btn" class="bg-gray-200 text-gray-800 font-semibold py-2 px-6 rounded-lg shadow-md hover:bg-gray-300">Inizia il Quiz</button>
+        </nav>
+
+        <!-- Sezione Regole -->
+        <main id="rules-section" class="space-y-8">
+            <!-- Regole Sequenziali -->
+            <div>
+                <h2 class="text-2xl font-bold text-blue-800 border-b-2 border-blue-200 pb-2 mb-4">Regole Sequenziali (α-formule)</h2>
+                <div id="alpha-rules-container" class="space-y-4"></div>
+            </div>
+            <!-- Regole Biforcanti -->
+            <div>
+                <h2 class="text-2xl font-bold text-green-800 border-b-2 border-green-200 pb-2 mb-4">Regole Biforcanti (β-formule)</h2>
+                <div id="beta-rules-container" class="space-y-4"></div>
+            </div>
+        </main>
+
+        <!-- Sezione Quiz -->
+        <main id="quiz-section" class="hidden-section">
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <p id="question-counter" class="text-sm text-gray-500 mb-2 text-center">Domanda 1 / 9</p>
+                <div id="flashcard-question" class="text-4xl font-mono font-bold my-6 text-gray-900 text-center bg-gray-100 p-4 rounded-lg"></div>
+                
+                <div class="mb-4">
+                    <h3 class="font-semibold mb-2 text-center">1. Scegli il tipo di regola:</h3>
+                    <div class="flex justify-center gap-4">
+                        <button id="select-alpha" class="flex-1 bg-gray-200 text-gray-800 font-semibold py-2 px-4 rounded-lg shadow-sm hover:bg-gray-300">Sequenziale (α)</button>
+                        <button id="select-beta" class="flex-1 bg-gray-200 text-gray-800 font-semibold py-2 px-4 rounded-lg shadow-sm hover:bg-gray-300">Biforcante (β)</button>
+                    </div>
+                </div>
+
+                <div id="answer-construction-zone" class="mb-4 hidden-section">
+                    <h3 class="font-semibold mb-2 text-center">2. Clicca sulle caselle per comporre la risposta:</h3>
+                    <div id="quiz-answer-area" class="mt-4"></div>
+                </div>
+                
+                <div id="feedback-container" class="hidden-section p-3 mt-4 rounded-lg text-center font-semibold"></div>
+
+                <div class="mt-6 flex flex-col sm:flex-row justify-center items-center gap-4">
+                    <button id="verify-answer-btn" class="w-full bg-blue-500 text-white font-semibold py-3 px-8 rounded-lg shadow-md hover:bg-blue-600 hidden-section">Verifica Risposta</button>
+                    <button id="next-question-btn" class="w-full bg-green-500 text-white font-semibold py-3 px-8 rounded-lg shadow-md hover:bg-green-600 hidden-section">Prossima Domanda</button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // --- DATA ---
+        const rules = [
+            { id: 1, name: "Eliminazione della doppia negazione", formula: "¬¬X", type: 'alpha', result: [["X"]] },
+            { id: 2, name: "Eliminazione della congiunzione", formula: "X ∧ Y", type: 'alpha', result: [["X", "Y"]] },
+            { id: 5, name: "Negazione della disgiunzione", formula: "¬(X ∨ Y)", type: 'alpha', result: [["¬X", "¬Y"]] },
+            { id: 7, name: "Negazione dell'implicazione", formula: "¬(X → Y)", type: 'alpha', result: [["X", "¬Y"]] },
+            { id: 3, name: "Negazione della congiunzione", formula: "¬(X ∧ Y)", type: 'beta', result: [["¬X"], ["¬Y"]] },
+            { id: 4, name: "Eliminazione della disgiunzione", formula: "X ∨ Y", type: 'beta', result: [["X"], ["Y"]] },
+            { id: 6, name: "Eliminazione dell'implicazione", formula: "X → Y", type: 'beta', result: [["¬X"], ["Y"]] },
+            { id: 8, name: "Eliminazione della doppia implicazione", formula: "X ↔ Y", type: 'beta', result: [["X", "Y"], ["¬X", "¬Y"]] },
+            { id: 9, name: "Negazione della doppia implicazione", formula: "¬(X ↔ Y)", type: 'beta', result: [["X", "¬Y"], ["¬X", "Y"]] }
+        ];
+
+        // --- DOM ELEMENTS ---
+        const rulesSection = document.getElementById('rules-section');
+        const quizSection = document.getElementById('quiz-section');
+        const showRulesBtn = document.getElementById('show-rules-btn');
+        const showQuizBtn = document.getElementById('show-quiz-btn');
+        const alphaRulesContainer = document.getElementById('alpha-rules-container');
+        const betaRulesContainer = document.getElementById('beta-rules-container');
+        const questionCounter = document.getElementById('question-counter');
+        const questionEl = document.getElementById('flashcard-question');
+        const selectAlphaBtn = document.getElementById('select-alpha');
+        const selectBetaBtn = document.getElementById('select-beta');
+        const answerConstructionZone = document.getElementById('answer-construction-zone');
+        const quizAnswerArea = document.getElementById('quiz-answer-area');
+        const feedbackContainer = document.getElementById('feedback-container');
+        const verifyAnswerBtn = document.getElementById('verify-answer-btn');
+        const nextQuestionBtn = document.getElementById('next-question-btn');
+
+        // --- STATE ---
+        let currentQuestionIndex = 0;
+        let shuffledQuestions = [];
+        let userSelectedType = null;
+
+        // --- RULE RENDERING ---
+        function createResultHtml(result, color) {
+            const isBeta = result.length > 1;
+            if (!isBeta) { // Alpha rule
+                return `
+                <div class="flex items-center justify-center text-center font-mono mt-2 p-2">
+                   <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mx-4 text-${color}-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 13l-5 5m0 0l-5-5m5 5V6" /></svg>
+                   <div class="flex flex-col gap-1">
+                       ${result[0].map(term => `<span class="bg-${color}-100 p-2 rounded text-${color}-800">${term}</span>`).join('')}
+                   </div>
+                </div>`;
+            } else { // Beta rule
+                return `
+                <div class="text-center font-mono mt-2 p-2">
+                   <div class="flex justify-center items-start mt-2">
+                       <div class="w-1/2 text-right pr-2 border-r-2 border-gray-300">${result[0].map(term => `<div class="bg-${color}-100 p-2 rounded text-${color}-800 mb-1 inline-block">${term}</div>`).join('')}</div>
+                       <div class="w-1/2 text-left pl-2">${result[1].map(term => `<div class="bg-${color}-100 p-2 rounded text-${color}-800 mb-1 inline-block">${term}</div>`).join('')}</div>
+                   </div>
+                </div>`;
+            }
+        }
+
+        function renderRules() {
+            alphaRulesContainer.innerHTML = '';
+            betaRulesContainer.innerHTML = '';
+            rules.forEach(rule => {
+                const isBeta = rule.type === 'beta';
+                const color = isBeta ? 'green' : 'blue';
+                const container = isBeta ? betaRulesContainer : alphaRulesContainer;
+                
+                const ruleCard = document.createElement('div');
+                ruleCard.className = 'bg-white p-4 rounded-lg shadow';
+                ruleCard.innerHTML = `
+                    <h3 class="font-semibold text-lg">${rule.id}. ${rule.name}</h3>
+                    <div class="flex items-center justify-center text-center font-mono mt-2 p-2">
+                        <span class="bg-gray-100 p-2 rounded">${rule.formula}</span>
+                        ${createResultHtml(rule.result, color)}
+                    </div>`;
+                container.appendChild(ruleCard);
+            });
+        }
+
+        // --- QUIZ LOGIC ---
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        function startQuiz() {
+            shuffledQuestions = [...rules];
+            shuffleArray(shuffledQuestions);
+            currentQuestionIndex = 0;
+            displayQuestion();
+        }
+
+        function displayQuestion() {
+            resetQuizState();
+            const question = shuffledQuestions[currentQuestionIndex];
+            questionCounter.textContent = `Domanda ${currentQuestionIndex + 1} / ${shuffledQuestions.length}`;
+            questionEl.innerHTML = question.formula;
+        }
+        
+        function resetQuizState() {
+            userSelectedType = null;
+            selectAlphaBtn.classList.remove('btn-selected');
+            selectBetaBtn.classList.remove('btn-selected');
+            answerConstructionZone.classList.add('hidden-section');
+            verifyAnswerBtn.classList.add('hidden-section');
+            nextQuestionBtn.classList.add('hidden-section');
+            feedbackContainer.classList.add('hidden-section');
+            quizAnswerArea.innerHTML = '';
+        }
+
+        function createQuizInputSlot(variable) {
+            const slot = document.createElement('div');
+            const slotStates = ['', variable, `¬${variable}`];
+            slot.className = 'quiz-input-slot p-2 rounded-lg text-center font-mono text-xl';
+            slot.dataset.stateIndex = 0;
+            slot.dataset.variable = variable;
+            slot.textContent = '...';
+            slot.addEventListener('click', () => {
+                let currentIndex = parseInt(slot.dataset.stateIndex);
+                currentIndex = (currentIndex + 1) % slotStates.length;
+                slot.dataset.stateIndex = currentIndex;
+                slot.textContent = slotStates[currentIndex] || '...';
+            });
+            return slot;
+        }
+
+        function handleTypeSelection(type) {
+            userSelectedType = type;
+            answerConstructionZone.classList.remove('hidden-section');
+            verifyAnswerBtn.classList.remove('hidden-section');
+            quizAnswerArea.innerHTML = '';
+
+            const question = shuffledQuestions[currentQuestionIndex];
+            const hasY = question.formula.includes('Y');
+            const isBeta = type === 'beta';
+            const isAlpha = type === 'alpha';
+
+            if (isAlpha) {
+                selectAlphaBtn.classList.add('btn-selected');
+                selectBetaBtn.classList.remove('btn-selected');
+                const container = document.createElement('div');
+                container.className = 'flex flex-col items-center gap-2';
+                
+                // Per regole alpha, mostriamo solo le variabili necessarie
+                if (question.formula === '¬¬X') {
+                    // Solo X per doppia negazione
+                    container.appendChild(createQuizInputSlot('X'));
+                } else {
+                    // X e Y per le altre regole alpha
+                    container.appendChild(createQuizInputSlot('X'));
+                    if (hasY) container.appendChild(createQuizInputSlot('Y'));
+                }
+                quizAnswerArea.appendChild(container);
+            } else { // beta
+                selectBetaBtn.classList.add('btn-selected');
+                selectAlphaBtn.classList.remove('btn-selected');
+                
+                const container = document.createElement('div');
+                container.className = 'flex justify-center items-start gap-4';
+                
+                const leftBranch = document.createElement('div');
+                leftBranch.className = 'w-1/2 flex flex-col items-center gap-2';
+                
+                const rightBranch = document.createElement('div');
+                rightBranch.className = 'w-1/2 flex flex-col items-center gap-2';
+
+                // Configurazione specifica per ogni tipo di regola beta
+                if (question.formula === '¬(X ∧ Y)' || question.formula === 'X ∨ Y' || question.formula === 'X → Y') {
+                    // Regole beta con una formula per ramo
+                    leftBranch.appendChild(createQuizInputSlot('X'));
+                    rightBranch.appendChild(createQuizInputSlot('Y'));
+                } else if (question.formula === 'X ↔ Y') {
+                    // Doppia implicazione: due formule per ramo
+                    leftBranch.appendChild(createQuizInputSlot('X'));
+                    leftBranch.appendChild(createQuizInputSlot('Y'));
+                    rightBranch.appendChild(createQuizInputSlot('X'));
+                    rightBranch.appendChild(createQuizInputSlot('Y'));
+                } else if (question.formula === '¬(X ↔ Y)') {
+                    // Negazione doppia implicazione: due formule per ramo
+                    leftBranch.appendChild(createQuizInputSlot('X'));
+                    leftBranch.appendChild(createQuizInputSlot('Y'));
+                    rightBranch.appendChild(createQuizInputSlot('X'));
+                    rightBranch.appendChild(createQuizInputSlot('Y'));
+                }
+
+                container.appendChild(leftBranch);
+                container.appendChild(rightBranch);
+                quizAnswerArea.appendChild(container);
+            }
+        }
+        
+        function verifyAnswer() {
+            const question = shuffledQuestions[currentQuestionIndex];
+            
+            if (userSelectedType !== question.type) {
+                showFeedback(false);
+                return;
+            }
+
+            const slots = Array.from(quizAnswerArea.querySelectorAll('.quiz-input-slot'));
+            const slotValues = slots.map(s => s.textContent === '...' ? '' : s.textContent).filter(Boolean);
+            
+            let userAnswer;
+            if (userSelectedType === 'alpha') {
+                userAnswer = [slotValues.sort()];
+            } else {
+                // Per regole beta, dividiamo i valori tra i due rami
+                const halfLength = Math.ceil(slotValues.length / 2);
+                const leftValues = slotValues.slice(0, halfLength).sort();
+                const rightValues = slotValues.slice(halfLength).sort();
+                
+                userAnswer = [leftValues, rightValues];
+                userAnswer.sort((a, b) => a.join('').localeCompare(b.join('')));
+            }
+
+            let correctAnswer = JSON.parse(JSON.stringify(question.result));
+            correctAnswer.forEach(branch => branch.sort());
+            if (question.type === 'beta') {
+                correctAnswer.sort((a, b) => a.join('').localeCompare(b.join('')));
+            }
+
+            const isCorrect = JSON.stringify(userAnswer) === JSON.stringify(correctAnswer);
+            showFeedback(isCorrect);
+        }
+
+        function showFeedback(isCorrect) {
+            const question = shuffledQuestions[currentQuestionIndex];
+            feedbackContainer.classList.remove('hidden-section');
+            verifyAnswerBtn.classList.add('hidden-section');
+            nextQuestionBtn.classList.remove('hidden-section');
+
+            if (isCorrect) {
+                feedbackContainer.className = 'p-3 mt-4 rounded-lg text-center font-semibold bg-green-100 text-green-800';
+                feedbackContainer.innerHTML = '<h3>Corretto! Ottimo lavoro.</h3>';
+            } else {
+                feedbackContainer.className = 'p-3 mt-4 rounded-lg text-center font-semibold bg-red-100 text-red-800';
+                const color = question.type === 'beta' ? 'green' : 'blue';
+                feedbackContainer.innerHTML = `
+                    <h3 class="mb-2">Non è esatto. La risposta corretta è:</h3>
+                    <div class="mt-2">
+                        ${createResultHtml(question.result, color)}
+                    </div>
+                `;
+            }
+        }
+
+        // --- EVENT LISTENERS ---
+        showRulesBtn.addEventListener('click', () => {
+            rulesSection.classList.remove('hidden-section');
+            quizSection.classList.add('hidden-section');
+            showRulesBtn.classList.replace('bg-gray-200', 'bg-blue-600');
+            showRulesBtn.classList.replace('text-gray-800', 'text-white');
+            showQuizBtn.classList.replace('bg-blue-600', 'bg-gray-200');
+            showQuizBtn.classList.replace('text-white', 'text-gray-800');
+        });
+
+        showQuizBtn.addEventListener('click', () => {
+            rulesSection.classList.add('hidden-section');
+            quizSection.classList.remove('hidden-section');
+            showQuizBtn.classList.replace('bg-gray-200', 'bg-blue-600');
+            showQuizBtn.classList.replace('text-gray-800', 'text-white');
+            showRulesBtn.classList.replace('bg-blue-600', 'bg-gray-200');
+            showRulesBtn.classList.replace('text-white', 'text-gray-800');
+            startQuiz();
+        });
+
+        selectAlphaBtn.addEventListener('click', () => handleTypeSelection('alpha'));
+        selectBetaBtn.addEventListener('click', () => handleTypeSelection('beta'));
+        verifyAnswerBtn.addEventListener('click', verifyAnswer);
+        nextQuestionBtn.addEventListener('click', () => {
+            currentQuestionIndex++;
+            if (currentQuestionIndex >= shuffledQuestions.length) {
+                alert("Quiz completato! Il quiz verrà ricaricato con domande in ordine casuale.");
+                startQuiz();
+            } else {
+                displayQuestion();
+            }
+        });
+
+        // --- INITIALIZATION ---
+        renderRules();
+        showRulesBtn.click();
+    });
+    </script>
+</body>
+</html>
